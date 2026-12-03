@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#190d2b">
+<title>CONTROL LOOP LAB</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10091c;color:#f5eaff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:16px}
+.app{max-width:850px;margin:auto;background:#190d2b;border:1px solid #68428a;border-radius:24px;padding:18px;box-shadow:0 0 28px #6b32a533}
+h1{font-size:clamp(27px,6vw,42px);margin:0;color:#e6c8ff;letter-spacing:.5px}.sub{color:#bba2d2;margin:4px 0 14px}.live{display:inline-block;background:#075b3e;color:#55ffc0;border-radius:20px;padding:6px 13px;font-size:12px;font-weight:bold}
+h2{font-size:18px;margin:8px 0 12px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.tab,button{border:1px solid #8057a1;background:#2d1b40;color:#f3e5ff;border-radius:14px;padding:12px;font-size:15px;font-weight:700;cursor:pointer}.tab.active{background:#c58bff;color:#1a0d29;border-color:#e4c4ff}.panel{background:#2a193b;border:1px solid #57396e;border-radius:18px;padding:15px;margin:12px 0}.diagram{background:#21132f;border-radius:14px;padding:12px;margin:10px 0}.diagram svg{width:100%;height:auto;display:block}.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:#352245;border-radius:16px;padding:14px;min-width:0}.big{font-size:32px;font-weight:800;text-align:center;margin:8px;color:#ffacd0}.green{color:#43f0a5}.muted{color:#c6b1d9;font-size:13px}.status{border-radius:14px;background:#24152f;padding:12px;text-align:center;margin-top:10px}.status strong{display:block;font-size:19px;margin:6px}input[type=range]{width:100%;accent-color:#c58bff}button{width:100%;margin-top:8px}button.on{background:#075b3e;border-color:#21ce91}button.off{background:#79304d;border-color:#c34b7d}.summary{line-height:1.8}.foot{text-align:center;color:#bba2d2;font-size:12px;margin:18px 0 4px}
+@media(max-width:560px){body{padding:8px}.app{padding:13px}.cards{grid-template-columns:1fr}.tab{font-size:13px;padding:10px}}
+
+.graph-wrap{background:#21132f;border:1px solid #604176;border-radius:16px;padding:12px;margin-top:12px}
+.graph-wrap canvas{width:100%;height:260px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#d9c2ec;margin:8px 0}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.graph-actions{display:flex;gap:8px;flex-wrap:wrap}.graph-actions button{flex:1;min-width:130px}
+
+</style>
+</head>
+<body>
+<main class="app">
+<header><h1>CONTROL LOOP LAB</h1><div class="sub">OPEN &amp; CLOSED LOOP SIMULATOR</div><span class="live">● LIVE SIMULATION</span></header>
+<h2>เลือกดูระบบควบคุม</h2>
+<div class="tabs"><button class="tab active" id="openTab" onclick="showMode('open')">OPEN LOOP</button><button class="tab" id="closedTab" onclick="showMode('closed')">CLOSED LOOP</button></div>
+<section class="panel">
+<h2>แผนภาพระบบควบคุม</h2>
+<div class="cards">
+<div class="diagram"><b>วงจรควบคุมแบบเปิด</b><svg viewBox="0 0 330 150"><g fill="#402758" stroke="#c995ff" stroke-width="2"><rect x="5" y="35" width="90" height="58" rx="9"/><rect x="120" y="35" width="90" height="58" rx="9"/><rect x="235" y="35" width="90" height="58" rx="9"/></g><g stroke="#c995ff" stroke-width="3" fill="none"><path d="M95 64H120M210 64H235"/></g><g fill="#fff" font-size="12" text-anchor="middle"><text x="50" y="59">คำสั่ง</text><text x="50" y="76">INPUT</text><text x="165" y="59">ตัวควบคุม</text><text x="165" y="76">TIMER</text><text x="280" y="59">พัดลม</text><text x="280" y="76">OUTPUT</text><text x="165" y="125" fill="#d5b6f2">ไม่มี Feedback</text></g></svg></div>
+<div class="diagram"><b>วงจรควบคุมแบบปิด</b><svg viewBox="0 0 330 150"><g fill="#402758" stroke="#c995ff" stroke-width="2"><rect x="3" y="25" width="88" height="54" rx="8"/><rect x="120" y="25" width="88" height="54" rx="8"/><rect x="237" y="25" width="90" height="54" rx="8"/></g><g stroke="#c995ff" stroke-width="3" fill="none"><path d="M91 52H120M208 52H237M282 79V111H45V79"/></g><g fill="#fff" font-size="11" text-anchor="middle"><text x="47" y="47">เซนเซอร์</text><text x="47" y="63">อุณหภูมิ</text><text x="164" y="47">ตัวควบคุม</text><text x="164" y="63">CONTROL</text><text x="282" y="47">เครื่องปรับ</text><text x="282" y="63">อากาศ</text><text x="164" y="132" fill="#55eeb0">FEEDBACK</text></g></svg></div>
+</div>
+<p class="muted">แบบเปิดไม่มีการป้อนกลับ ส่วนแบบปิดตรวจวัดผลแล้วส่งข้อมูลกลับไปปรับการทำงาน</p>
+</section>
+<div class="cards">
+<section class="card">
+<h2>🌀 ตัวอย่าง: พัดลมตั้งเวลา</h2>
+<div class="big" id="fanState">ON</div><div class="muted" style="text-align:center">สถานะพัดลม</div>
+<p>ตั้งเวลาจำลองการทำงาน: <b id="secondsText">5 วินาที</b></p>
+<input id="seconds" type="range" min="1" max="60" value="5" oninput="secondsText.textContent=this.value+' วินาที'">
+<button id="fanBtn" class="on" onclick="toggleFan()">ปิดพัดลม</button>
+<div class="status muted">ทำงานตามคำสั่งที่ตั้งไว้<br>ไม่มีเซนเซอร์ตรวจสอบผลลัพธ์</div>
+</section>
+<section class="card">
+<h2>❄️ ตัวอย่าง: เครื่องปรับอากาศ</h2>
+<p>อุณหภูมิห้องปัจจุบัน: <b class="big" style="display:inline;font-size:25px" id="roomText">32 °C</b></p>
+<input id="room" type="range" min="15" max="40" value="32" oninput="updateAC()">
+<p>อุณหภูมิที่ต้องการ: <b id="targetText">25 °C</b></p>
+<input id="target" type="range" min="18" max="30" value="25" oninput="updateAC()">
+<button id="acBtn" class="on" onclick="toggleAC()">ปิดเครื่องปรับอากาศ</button>
+<div class="status"><strong id="acState" class="green">กำลังทำความเย็น</strong><span id="acOutput" class="muted">OUTPUT HIGH (1)</span></div>
+<div class="muted" style="margin-top:8px">เซนเซอร์ตรวจวัดอุณหภูมิและป้อนข้อมูลกลับ</div>
+</section>
+</div>
+
+<section class="panel">
+<h2>กราฟแสดงผลการทำงาน (LIVE GRAPH)</h2>
+<p class="muted">กราฟเปรียบเทียบสถานะพัดลมแบบ Open Loop และอุณหภูมิของระบบ Closed Loop ตามเวลา</p>
+<div class="graph-wrap">
+<canvas id="controlGraph" aria-label="กราฟแสดงสถานะพัดลมและอุณหภูมิ"></canvas>
+<div class="legend">
+<span><i class="dot" style="background:#c58bff"></i>พัดลม Open Loop (ON=1, OFF=0)</span>
+<span><i class="dot" style="background:#42d9ff"></i>อุณหภูมิ Closed Loop (°C)</span>
+<span><i class="dot" style="background:#4cf0a5"></i>อุณหภูมิเป้าหมาย</span>
+</div>
+<div class="graph-actions">
+<button onclick="addGraphSample()">เพิ่มข้อมูลในกราฟ</button>
+<button onclick="resetGraph()">ล้างกราฟ</button>
+</div>
+<p class="muted" id="graphInfo">ข้อมูลตัวอย่างเริ่มต้น • กด “เพิ่มข้อมูลในกราฟ” เพื่อบันทึกค่าปัจจุบัน</p>
+</div>
+</section>
+
+<section class="panel summary"><h2>ผลการทำงานและเปรียบเทียบ</h2>
+<div>🌀 Open Loop (พัดลม): <b id="fanSummary" class="green">ON</b></div>
+<div>❄️ Closed Loop (เครื่องปรับอากาศ): <b id="acSummary" class="green">ON</b></div>
+<hr style="border-color:#604176">
+<b>สรุปความแตกต่าง</b><br>• Open Loop: ทำงานตามคำสั่ง ไม่มีการตรวจสอบผล<br>• Closed Loop: ตรวจสอบผลและปรับการทำงานด้วยข้อมูลป้อนกลับ
+<button onclick="resetAll()">รีเซ็ตระบบทั้งหมด</button>
+</section>
+<div class="foot">CONTROL LOOP LAB • AUTOMATIC CONTROL SYSTEM</div>
+</main>
+<script>
+let fan=true,ac=true;
+function toggleFan(){fan=!fan;fanState.textContent=fan?'ON':'OFF';fanState.className='big '+(fan?'green':'');fanBtn.textContent=fan?'ปิดพัดลม':'เปิดพัดลม';fanBtn.className=fan?'on':'off';fanSummary.textContent=fan?'ON':'OFF';fanSummary.className=fan?'green':''}
+function toggleAC(){ac=!ac;updateAC()}
+function updateAC(){let r=+room.value,t=+target.value;roomText.textContent=r+' °C';targetText.textContent=t+' °C';let cooling=ac&&r>t;acState.textContent=!ac?'เครื่องปรับอากาศปิดอยู่':cooling?'กำลังทำความเย็น':'ถึงอุณหภูมิที่ตั้งไว้แล้ว';acState.className=cooling?'green':'';acOutput.textContent=cooling?'OUTPUT HIGH (1)':'OUTPUT LOW (0)';acBtn.textContent=ac?'ปิดเครื่องปรับอากาศ':'เปิดเครื่องปรับอากาศ';acBtn.className=ac?'on':'off';acSummary.textContent=cooling?'กำลังทำงาน':'หยุดทำความเย็น';acSummary.className=cooling?'green':''}
+function resetAll(){fan=true;ac=true;seconds.value=5;secondsText.textContent='5 วินาที';room.value=32;target.value=25;fanState.textContent='ON';fanState.className='big green';fanBtn.textContent='ปิดพัดลม';fanBtn.className='on';fanSummary.textContent='ON';fanSummary.className='green';updateAC()}
+function showMode(m){openTab.classList.toggle('active',m==='open');closedTab.classList.toggle('active',m==='closed');document.querySelectorAll('.card')[0].style.outline=m==='open'?'2px solid #c995ff':'none';document.querySelectorAll('.card')[1].style.outline=m==='closed'?'2px solid #c995ff':'none'}
+updateAC();
+
+const graphCanvas=document.getElementById('controlGraph');
+const graphCtx=graphCanvas.getContext('2d');
+let graphData=[];
+let graphTime=0;
+function seedGraph(){
+  graphData=[];
+  graphTime=0;
+  for(let i=0;i<6;i++){
+    graphTime=i;
+    graphData.push({t:i,fan:i<4?1:0,temp:32-i*1.4,target:25});
+  }
+  drawGraph();
+}
+function addGraphSample(){
+  graphTime++;
+  const fanValue=fan?1:0;
+  const roomValue=Number(room.value);
+  const targetValue=Number(target.value);
+  graphData.push({t:graphTime,fan:fanValue,temp:roomValue,target:targetValue});
+  if(graphData.length>20) graphData.shift();
+  drawGraph();
+  document.getElementById('graphInfo').textContent='บันทึกข้อมูลจุดที่ '+graphTime+' • พัดลม: '+(fan?'ON':'OFF')+' • อุณหภูมิ: '+roomValue+' °C';
+}
+function resetGraph(){
+  seedGraph();
+  document.getElementById('graphInfo').textContent='ล้างกราฟแล้ว • กด “เพิ่มข้อมูลในกราฟ” เพื่อบันทึกค่าปัจจุบัน';
+}
+function drawGraph(){
+  if(!graphCanvas || !graphCtx)return;
+  const rect=graphCanvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  graphCanvas.width=Math.max(300,rect.width*dpr);
+  graphCanvas.height=260*dpr;
+  graphCtx.setTransform(dpr,0,0,dpr,0,0);
+  const w=graphCanvas.width/dpr,h=260;
+  const ctx=graphCtx;
+  ctx.clearRect(0,0,w,h);
+  const left=42,right=12,top=16,bottom=34;
+  const pw=w-left-right,ph=h-top-bottom;
+  const minTemp=0,maxTemp=40;
+  const n=Math.max(2,graphData.length);
+  const x=i=>left+(i/(n-1))*pw;
+  const yTemp=v=>top+(maxTemp-v)/(maxTemp-minTemp)*ph;
+  const yFan=v=>top+ph-(v*34+4);
+  ctx.font='11px sans-serif';
+  ctx.fillStyle='#c6b1d9';ctx.strokeStyle='#604176';ctx.lineWidth=1;
+  [0,10,20,30,40].forEach(v=>{
+    const yy=yTemp(v);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-right,yy);ctx.stroke();
+    ctx.fillText(String(v),8,yy+4);
+  });
+  for(let i=0;i<n;i++){
+    const xx=x(i);ctx.fillStyle='#c6b1d9';ctx.fillText(String(graphData[i].t),xx-3,h-12);
+  }
+  ctx.fillText('°C',8,11);ctx.fillText('เวลา / จุดข้อมูล',w-100,h-2);
+  function line(key,color,mapper,width=2.5){
+    ctx.beginPath();graphData.forEach((d,i)=>{const xx=x(i),yy=mapper(d[key]);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy)});
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    graphData.forEach((d,i)=>{ctx.beginPath();ctx.arc(x(i),mapper(d[key]),3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()});
+  }
+  line('temp','#42d9ff',yTemp);
+  line('target','#4cf0a5',yTemp,1.8);
+  line('fan','#c58bff',yFan,2.5);
+  ctx.fillStyle='#c58bff';ctx.fillText('ON',left+3,top+ph-39);
+  ctx.fillText('OFF',left+3,top+ph-3);
+}
+window.addEventListener('resize',drawGraph);
+
+seedGraph();
+</script>
+</body></html>
